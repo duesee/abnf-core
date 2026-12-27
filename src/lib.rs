@@ -6,6 +6,9 @@
 
 #![no_std]
 
+#[macro_use]
+mod parsers;
+
 pub mod complete;
 pub mod streaming;
 
@@ -118,6 +121,22 @@ pub fn is_wsp(c: impl AsChar) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parser_modes_distinguish_incomplete_input() {
+        use nom::{error::Error, Err, Needed};
+
+        assert_eq!(complete::digit::<_, Error<_>>("3a"), Ok(("a", '3')));
+        assert_eq!(streaming::digit::<_, Error<_>>("3a"), Ok(("a", '3')));
+        assert!(matches!(
+            complete::crlf::<_, Error<_>>("\r"),
+            Err(Err::Error(_))
+        ));
+        assert_eq!(
+            streaming::crlf::<_, Error<_>>("\r"),
+            Err(Err::Incomplete(Needed::Unknown))
+        );
+    }
 
     #[test]
     fn test_is_alpha() {
